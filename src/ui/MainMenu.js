@@ -335,7 +335,7 @@ export class UIManager {
         <span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span><span>Steer</span>
         <span><kbd>Shift</kbd></span><span>Drift (hold while turning)</span>
         <span><kbd>Space</kbd></span><span>Use power-up</span>
-        <span><kbd>V</kbd></span><span>Look behind</span>
+        <span><kbd>V</kbd></span><span>Look behind (hides the rear-view mirror)</span>
         <span><kbd>R</kbd></span><span>Respawn at last checkpoint</span>
         <span><kbd>Esc</kbd></span><span>Pause</span>
       </div>

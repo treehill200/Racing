@@ -39,7 +39,7 @@ npm run preview
 | `A` `D` / `←` `→` | Steer |
 | `Shift` (hold) | Drift |
 | `Space` | Use power-up |
-| `V` (hold) | Look behind |
+| `V` (hold) | Look behind (temporarily hides the rear-view mirror) |
 | `R` | Respawn at the last checkpoint |
 | `Esc` | Pause |
 
@@ -106,7 +106,8 @@ no account needed.
 ## Settings
 
 Graphics quality, resolution scale, shadow quality, fullscreen, camera shake,
-speed lines, and separate master/music/SFX volume sliders. Saved locally.
+speed lines, rear-view mirror, and separate master/music/SFX volume sliders.
+Saved locally.
 
 ## Tech notes
 
