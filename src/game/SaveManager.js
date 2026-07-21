@@ -9,6 +9,7 @@ const DEFAULTS = {
     shadows: 'medium',        // off | low | medium | high
     cameraShake: true,
     speedLines: true,
+    rearView: true,
     masterVolume: 0.8,
     musicVolume: 0.6,
     sfxVolume: 0.8

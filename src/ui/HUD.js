@@ -37,6 +37,7 @@ export class HUD {
       <div class="drift-meter"><div class="fill"></div></div>
       <canvas id="minimap" width="336" height="336"></canvas>
       <div class="hud-notifications"></div>
+      <div class="rearview-frame"><span>REAR VIEW</span></div>
       <div id="countdown"><div class="num"></div>
         <div class="start-lights">
           <div class="light"></div><div class="light"></div><div class="light"></div>
@@ -68,6 +69,7 @@ export class HUD {
     this.lights = [...this.el.querySelectorAll('.start-lights .light')];
     this.minimap = this.$('#minimap');
     this.mmCtx = this.minimap.getContext('2d');
+    this.rearFrame = this.$('.rearview-frame');
     this.speedlines = this.$('#speedlines');
     this.slCtx = this.speedlines.getContext('2d');
 
@@ -77,7 +79,18 @@ export class HUD {
   }
 
   show() { this.el.classList.add('visible'); this._resizeSpeedlines(); }
-  hide() { this.el.classList.remove('visible'); }
+  hide() { this.el.classList.remove('visible'); this.hideMirrorFrame(); }
+
+  setMirrorFrame(x, y, w, h) {
+    const f = this.rearFrame;
+    f.style.left = `${x}px`;
+    f.style.top = `${y}px`;
+    f.style.width = `${w}px`;
+    f.style.height = `${h}px`;
+    f.style.display = 'block';
+  }
+
+  hideMirrorFrame() { if (this.rearFrame) this.rearFrame.style.display = 'none'; }
 
   _resizeSpeedlines() {
     this.speedlines.width = window.innerWidth;

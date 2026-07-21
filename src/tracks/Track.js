@@ -121,6 +121,7 @@ export class Track {
     this._buildWalls(def);
     this._buildPadMeshes();
     this._buildStartGate();
+    this._buildCrowd();
 
     // Checkpoints: 8 evenly spaced fractions starting at the finish line.
     this.checkpointCount = 8;
@@ -609,6 +610,88 @@ export class Track {
     this.group.add(line);
   }
 
+  // Instanced low-poly spectators lining the start/finish straight. Two
+  // draw calls total; they bob and cheer harder when a race finishes.
+  _buildCrowd() {
+    const bodyGeo = new THREE.CylinderGeometry(0.28, 0.4, 1.0, 6);
+    bodyGeo.translate(0, 0.5, 0);
+    const headGeo = new THREE.SphereGeometry(0.26, 8, 6);
+    headGeo.translate(0, 1.28, 0);
+    const standGeo = new THREE.BoxGeometry(2.4, 0.6, 2.4);
+
+    const bases = [];
+    const rows = 2, perRow = 9;
+    for (const side of [-1, 1]) {
+      for (let row = 0; row < rows; row++) {
+        for (let i = 0; i < perRow; i++) {
+          // Behind the start line along the finishing straight.
+          const back = 3 + i * 2.1;
+          const idx = ((this.fracToIndex(0) - Math.round(back / this.spacing)) % SAMPLES + SAMPLES) % SAMPLES;
+          const s = this.samples[idx];
+          const lat = side * (s.width / 2 + 2.4 + row * 1.5);
+          const pos = s.pos.clone().addScaledVector(s.right, lat);
+          pos.y = Math.max(this.groundLevel, s.pos.y) + row * 0.5;
+          bases.push({
+            pos, phase: Math.random() * Math.PI * 2,
+            rot: Math.atan2(s.dir.x, s.dir.z) + (side < 0 ? 0 : Math.PI),
+            hue: Math.random()
+          });
+        }
+      }
+    }
+    if (!bases.length) return;
+
+    // Small stands under each row cluster.
+    const standCount = bases.length;
+    const stands = new THREE.InstancedMesh(standGeo, new THREE.MeshLambertMaterial({ color: 0x8d6e63 }), standCount);
+    const bodies = new THREE.InstancedMesh(bodyGeo, new THREE.MeshLambertMaterial({ color: 0xffffff }), bases.length);
+    const heads = new THREE.InstancedMesh(headGeo, new THREE.MeshLambertMaterial({ color: 0xffe0b2 }), bases.length);
+    const skinTones = [0xffe0b2, 0xffccbc, 0xd7a86e, 0x8d6e63, 0xf3d6c0];
+    const col = new THREE.Color();
+    for (let i = 0; i < bases.length; i++) {
+      col.setHSL(bases[i].hue, 0.6, 0.55);
+      bodies.setColorAt(i, col);
+      heads.setColorAt(i, col.set(skinTones[i % skinTones.length]));
+    }
+    this.group.add(stands);
+    this.group.add(bodies);
+    this.group.add(heads);
+    this.crowd = { stands, bodies, heads, bases, standGeo };
+    this._crowdMat = new THREE.Matrix4();
+    this._crowdQ = new THREE.Quaternion();
+    this._crowdE = new THREE.Euler();
+    this._crowdS = new THREE.Vector3(1, 1, 1);
+    this._crowdExcite = 0;
+    this._updateCrowd(0, 0);
+  }
+
+  cheerCrowd() { this._crowdExcite = 1; }
+
+  _updateCrowd(dt, elapsed) {
+    const c = this.crowd;
+    if (!c) return;
+    this._crowdExcite = Math.max(0, this._crowdExcite - dt * 0.4);
+    const amp = 0.12 + this._crowdExcite * 0.55;
+    const speed = 5 + this._crowdExcite * 6;
+    const m = this._crowdMat, q = this._crowdQ, e = this._crowdE, sc = this._crowdS;
+    const stand = new THREE.Vector3();
+    for (let i = 0; i < c.bases.length; i++) {
+      const b = c.bases[i];
+      const bounce = Math.abs(Math.sin(elapsed * speed + b.phase)) * amp;
+      e.set(0, b.rot, 0);
+      q.setFromEuler(e);
+      m.compose(stand.set(b.pos.x, b.pos.y + bounce, b.pos.z), q, sc);
+      c.bodies.setMatrixAt(i, m);
+      c.heads.setMatrixAt(i, m);
+      // Stand sits static beneath the spectator.
+      m.compose(stand.set(b.pos.x, b.pos.y - 0.3, b.pos.z), q, sc);
+      c.stands.setMatrixAt(i, m);
+    }
+    c.bodies.instanceMatrix.needsUpdate = true;
+    c.heads.instanceMatrix.needsUpdate = true;
+    c.stands.instanceMatrix.needsUpdate = true;
+  }
+
   _buildMinimapPath() {
     const size = this.bounds.getSize(new THREE.Vector3());
     const maxDim = Math.max(size.x, size.z);
@@ -633,6 +716,7 @@ export class Track {
 
   update(dt, elapsed, playerPos) {
     for (const hz of this.hazards) hz.update(dt);
+    this._updateCrowd(dt, elapsed);
     // Pulse boost pads.
     const pulse = 0.7 + Math.sin(elapsed * 6) * 0.3;
     for (const m of this.padMeshes) m.material.opacity = pulse;

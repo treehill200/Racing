@@ -60,6 +60,9 @@ export class Game {
     this.fovKick = 0;
     this.camRoll = 0;
 
+    // Rear-view mirror camera (rendered as a small inset during races).
+    this.mirrorCamera = new THREE.PerspectiveCamera(80, 3, 0.1, 400);
+
     this._clockLast = performance.now();
     this._running = true;
     this._audioReady = false;
@@ -272,7 +275,49 @@ export class Game {
       this._updateRace(dt);
     }
 
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, window.innerWidth, window.innerHeight);
     this.renderer.render(this.world.scene, this.camera);
+    this._renderMirror();
+  }
+
+  _renderMirror() {
+    const s = SaveManager.settings;
+    const race = this.world && this.world.race;
+    const player = race && race.playerKart;
+    const active = this.state === 'race' && !this.paused && s.rearView && s.quality !== 'low'
+      && race && (race.phase === 'racing' || race.phase === 'finished')
+      && player && !this.input.lookBack;
+    if (!active) { this.hud.hideMirrorFrame(); return; }
+
+    const p = player.physics;
+    const fwd = p.forwardVec(TMP);
+    // Camera sits just above the kart, aimed backward down the track.
+    this.mirrorCamera.position.set(p.pos.x + fwd.x * 0.6, p.pos.y + 2.4, p.pos.z + fwd.z * 0.6);
+    TMP2.set(p.pos.x - fwd.x * 12, p.pos.y + 1.2, p.pos.z - fwd.z * 12);
+    this.mirrorCamera.lookAt(TMP2);
+
+    const w = window.innerWidth, h = window.innerHeight;
+    const pr = this.renderer.getPixelRatio();
+    const mwCss = Math.min(320, w * 0.28);
+    const mhCss = mwCss * 0.32;
+    const mxCss = (w - mwCss) / 2;
+    const myTopCss = 96;
+    this.mirrorCamera.aspect = mwCss / mhCss;
+    this.mirrorCamera.updateProjectionMatrix();
+
+    const x = Math.round(mxCss * pr);
+    const y = Math.round((h - myTopCss - mhCss) * pr);
+    const vw = Math.round(mwCss * pr);
+    const vh = Math.round(mhCss * pr);
+    this.renderer.setScissorTest(true);
+    this.renderer.setScissor(x, y, vw, vh);
+    this.renderer.setViewport(x, y, vw, vh);
+    this.renderer.render(this.world.scene, this.mirrorCamera);
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, w, h);
+
+    this.hud.setMirrorFrame(mxCss, myTopCss, mwCss, mhCss);
   }
 
   _updateAttract(dt) {

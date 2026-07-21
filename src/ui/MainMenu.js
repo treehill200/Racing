@@ -422,6 +422,7 @@ export class UIManager {
     seg('Shadow quality', 'shadows', ['off', 'low', 'medium', 'high']);
     toggle('Camera shake', 'cameraShake');
     toggle('Speed lines', 'speedLines');
+    toggle('Rear-view mirror', 'rearView');
     slider('Master volume', 'masterVolume', 0, 1, 0.05);
     slider('Music volume', 'musicVolume', 0, 1, 0.05);
     slider('Sound effects', 'sfxVolume', 0, 1, 0.05);

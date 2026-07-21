@@ -184,6 +184,7 @@ export class RaceManager {
           this.onEvent({ type: 'countdown', value: 3 - step });
         } else {
           if (!this.attract) AudioManager.sfx('go');
+          this.track.cheerCrowd();
           this.onEvent({ type: 'countdown', value: 0 });
           this.phase = 'racing';
           this.phaseTime = 0;
@@ -426,6 +427,7 @@ export class RaceManager {
 
     if (kart.isPlayer) {
       AudioManager.sfx('finish');
+      this.track.cheerCrowd();
       this.phase = 'finished';
       this.timeScale = 0.35;
       this._resultsDelay = 2.8;
