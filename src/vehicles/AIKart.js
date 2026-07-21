@@ -34,6 +34,7 @@ export class AIKart extends Kart {
     this.shortcutHint = 0;
     this.shortcutTime = 0;
     this.wantsShortcut = Math.random() < 0.35 + skill * 0.45;
+    this.cautionTimer = 0;
 
     // Base speed scale by skill so the pack spreads out.
     this.physics.stats.maxSpeed *= (0.94 + skill * 0.08) * difficulty.aiSpeed;
@@ -49,6 +50,10 @@ export class AIKart extends Kart {
     this.lateralOffset = 0;
     this.lateralTarget = 0;
     this.driftHold = 0;
+    // Drive cautiously for a few seconds so we don't fall off the same
+    // cliff turn immediately after recovering.
+    this.cautionTimer = 3.5;
+    this.wantsShortcut = false;
   }
 
   computeInput(dt, race, canDrive) {
@@ -167,8 +172,11 @@ export class AIKart extends Kart {
     }
 
     this.lateralOffset += (this.lateralTarget - this.lateralOffset) * Math.min(1, 2.2 * dt);
-    // Hug the center on unrailed cliff sections.
-    const margin = info.width / 2 - (info.cliff ? 2.6 : 1.4);
+    // Hug the center hard on unrailed cliff sections (and just after a fall).
+    let inset = info.cliff ? 3.2 : 1.4;
+    if (this.cautionTimer > 0 && info.cliff) inset = info.width / 2 - 0.6; // basically dead center
+    const margin = Math.max(0.5, info.width / 2 - inset);
+    if (info.cliff) this.lateralTarget *= 0.4;
     this.lateralOffset = THREE.MathUtils.clamp(this.lateralOffset, -margin, margin);
 
     // Look-ahead scales with speed.
@@ -204,19 +212,29 @@ export class AIKart extends Kart {
     this.setSteerVisual(steer);
 
     // Corner speed: measure curvature ahead; extra caution on cliffs & ice.
+    if (this.cautionTimer > 0) this.cautionTimer -= dt;
     const curve = onShortcut ? 0.5 : track.curvatureAhead(info.index, Math.max(10, p.speed * 0.7));
     let maxCorner = 12 + (1 - curve) * 34 + this.skill * 3;
-    if (info.cliff) maxCorner *= 0.82;
+    // Scan a little ahead for an unrailed cliff section and brake early for it.
+    let cliffAhead = info.cliff;
+    if (!onShortcut) {
+      for (let d = 4; d <= 18; d += 4) {
+        if (track.samples[track.indexAhead(info.index, d)].cliff) { cliffAhead = true; break; }
+      }
+    }
+    if (cliffAhead) maxCorner = Math.min(maxCorner * 0.7, 24);
     if (info.ice) maxCorner *= 0.85;
+    if (this.cautionTimer > 0) maxCorner = Math.min(maxCorner, 18);
     let throttle = 1, brake = 0;
     if (p.speed > maxCorner * 1.12) { throttle = 0; brake = 0.7; }
     else if (p.speed > maxCorner) throttle = 0.35;
     // Way off the road and pointing badly: ease off to get back on line.
     if (info && !info.onRoad && !onShortcut && Math.abs(diff) > 0.7) throttle = Math.min(throttle, 0.55);
 
-    // Drift on sustained corners (skill-based).
+    // Drift on sustained corners (skill-based) — never on cliffs, where the
+    // outward slide would throw the kart off the unrailed edge.
     let drift = false;
-    if (this.skill > 0.25 && !onShortcut) {
+    if (this.skill > 0.25 && !onShortcut && !cliffAhead) {
       if (curve > 0.35 && p.speed > 15 && Math.abs(diff) > 0.12) {
         this.driftHold = 0.4 + this.skill * 0.4;
       }

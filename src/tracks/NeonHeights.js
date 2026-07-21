@@ -31,10 +31,10 @@ export const NeonHeights = {
   points: [
     [0, 0, 6, 11, 'wall'],
     [0, 52, 6, 11, 'wall'],
-    [12, 92, 8, 10, 'cliff'],
-    [46, 112, 10, 10, 'cliff'],
-    [86, 106, 10, 9, 'cliff'],     // sharp right, no rails!
-    [102, 72, 8, 10, 'wall'],
+    [12, 92, 8, 12, 'cliff'],
+    [46, 112, 10, 13, 'cliff'],
+    [86, 106, 10, 13, 'cliff'],    // sweeping right, wide shoulders
+    [102, 72, 8, 11, 'wall'],
     [82, 42, 6, 10, 'wall'],       // chicane
     [112, 16, 6, 10, 'wall'],
     [152, 6, 4.5, 10, 'cliff'],

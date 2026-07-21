@@ -271,11 +271,14 @@ export class Track {
     if (onRoad) {
       groundY = roadY;
     } else if (s.cliff) {
-      if (Math.abs(lateral) > halfW + 2.5) {
+      // A small recoverable shoulder (gentle down-slope) before the void, so
+      // a slight overshoot on a sharp cliff turn can be driven back rather
+      // than being an instant fall.
+      if (Math.abs(lateral) > halfW + 4.5) {
         groundY = this.groundLevel - 60; // open air
         isVoid = true;
       } else {
-        groundY = roadY - (Math.abs(lateral) - halfW) * 1.2;
+        groundY = roadY - (Math.abs(lateral) - halfW) * 0.7;
       }
     } else {
       // Gentle blend from road height down to terrain.
